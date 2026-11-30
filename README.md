@@ -1,39 +1,39 @@
 # uidai-analytics-engine
 
-[![monthly raw data download](https://github.com/sreecharan-desu/uidai-analytics-engine/actions/workflows/monthly-raw-download.yml/badge.svg)](https://github.com/sreecharan-desu/uidai-analytics-engine/actions/workflows/monthly-raw-download.yml)
-[![monthly clean data processing](https://github.com/sreecharan-desu/uidai-analytics-engine/actions/workflows/monthly-clean-processing.yml/badge.svg)](https://github.com/sreecharan-desu/uidai-analytics-engine/actions/workflows/monthly-clean-processing.yml)
+[![CI](https://github.com/sreecharan-desu/uidai-analytics-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/sreecharan-desu/uidai-analytics-engine/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-sanchara intelligence for the uidai data hackathon 2026: turns raw aadhaar enrolment and update data into a clean, consistent dataset and serves it to power bi.
+Monthly ETL for the UIDAI Data Hackathon 2026: cleans Aadhaar enrolment and update data and serves it to Power BI.
 
-## features
+**Live:** [uidai.sreecharandesu.in](https://uidai.sreecharandesu.in)
 
-- monthly etl on github actions: download raw data from api.data.gov.in, then clean and normalize it with pandas
-- cleaned csvs stored in a private cloudflare r2 bucket
-- fastapi checks an api key and returns a presigned download url valid for 1 hour
-- power bi dashboards on top of the api
+![Dashboard](public/og-image.png)
 
-```
-api.data.gov.in → github actions (raw → clean) → private r2 bucket
-power bi → fastapi (api key check) → presigned r2 url
-```
-
-## stack
-
-python 3.11 · fastapi · pandas · github actions · cloudflare r2 · power bi · docker · vercel
-
-## run locally
+## Run locally
 
 ```bash
 pip install -r requirements.txt
 cp .env.example .env
-uvicorn app.main:app --reload       # http://localhost:8000/dashboard
-docker-compose up --build           # or with docker
+uvicorn app.main:app --reload   # http://localhost:8000/dashboard
 ```
 
-## env
+Or with Docker: `docker-compose up --build`.
 
-copy `.env.example` to `.env`. the etl scripts need `DATA_GOV_API_KEY` and a github token.
+ETL scripts need `DATA_GOV_API_KEY` and `GH_PAT` from `.env.example`.
 
----
+## Stack
 
-built by [sreecharan desu](https://www.sreecharandesu.in) · [more projects](https://www.sreecharandesu.in/work)
+Python 3.11 · FastAPI · pandas · GitHub Actions · Cloudflare R2 · Power BI · Docker · Vercel
+
+## Tests
+
+```bash
+pip install -r requirements.txt pandas numpy pytest
+pytest -q
+```
+
+Fixture CSVs live in `tests/fixtures/`. CI runs these on every push and PR. The monthly clean workflow also fails if processed outputs are empty or missing required columns.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
