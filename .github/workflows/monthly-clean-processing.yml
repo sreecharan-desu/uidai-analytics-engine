@@ -35,6 +35,9 @@ jobs:
       - name: Run Processing Script
         run: python scripts/process_data.py
 
+      - name: Data quality checks
+        run: python scripts/check_data_quality.py
+
       - name: Upload Processed Data to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
