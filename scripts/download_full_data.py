@@ -1,6 +1,8 @@
+import concurrent.futures
 import os
-import requests
 import sys
+
+import requests
 # Add scripts directory to path to import utils
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from github_utils import upload_to_release
@@ -26,10 +28,6 @@ OUTPUT_DIR = "public/datasets"
 if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)
 
-import concurrent.futures
-import subprocess
-import sys
-
 # Using upload_to_release imported from github_utils
 
 
@@ -44,12 +42,12 @@ def check_existing_file(file_path, expected_total):
     try:
         # Rough check using pandas
         # This is expensive for huge files but safe
-        df = pd.read_csv(file_path, nrows=1) # check it's a valid csv
+        pd.read_csv(file_path, nrows=1)  # raises if not a valid csv
         # Count lines
         row_count = sum(1 for _ in open(file_path)) - 1 # subtracting header
         if row_count >= expected_total:
             return True
-    except:
+    except (OSError, ValueError, pd.errors.ParserError):
         pass
     return False
 

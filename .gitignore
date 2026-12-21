@@ -23,3 +23,13 @@ __pycache__/
 !tests/
 !tests/fixtures/
 !tests/fixtures/*.csv
+
+# Tooling and local artifacts
+.pytest_cache/
+.ruff_cache/
+*.log
+*.pid
+.vscode/
+.idea/
+.cursor/
+.claude/

@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 from pydantic import BaseModel
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 load_dotenv()
 
@@ -23,12 +23,9 @@ class Settings(BaseModel):
     }
     
     def validate_keys(self):
-        missing = []
-        if not self.DATA_GOV_API_KEY: missing.append("DATA_GOV_API_KEY")
-        if not self.CLIENT_API_KEY: missing.append("CLIENT_API_KEY")
-        if not self.UPSTASH_REDIS_REST_URL: missing.append("UPSTASH_REDIS_REST_URL")
-        if not self.UPSTASH_REDIS_REST_TOKEN: missing.append("UPSTASH_REDIS_REST_TOKEN")
-        
+        required = ("DATA_GOV_API_KEY", "CLIENT_API_KEY", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN")
+        missing = [name for name in required if not getattr(self, name)]
+
         if missing and self.NODE_ENV != "development":
            # Log warning instead of crashing in serverless environment sometimes
            print(f"CRITICAL WARNING: Missing env vars: {', '.join(missing)}")

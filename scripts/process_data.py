@@ -1,6 +1,5 @@
 
 import pandas as pd
-import numpy as np
 import re
 import os
 
@@ -45,7 +44,6 @@ DISTRICT_ALIAS_MAP = {
     "yadadri": "Yadadri",
     "medchal malkajgiri": "Medchal-Malkajgiri",
     "mahrajganj": "Maharajganj",
-    "maharajganj": "Maharajganj",
 
     # 1. Karnataka
     "bangalore": "Bengaluru",
@@ -148,9 +146,6 @@ DISTRICT_ALIAS_MAP = {
     "n. t. r": "NTR",
     "n.t.r": "NTR",
     "sri potti sriramulu nellore": "Nellore",
-    "yadadri": "Yadadri",
-    "yadadri.": "Yadadri",
-    "medchal malkajgiri": "Medchal-Malkajgiri",
     
     # 8. Tamil Nadu
     "kancheepuram": "Kanchipuram",
@@ -442,10 +437,11 @@ def process_demographic(file_path):
     df = basic_clean(df)
     
     # Ensure date parsing (Demographic often has dd-mm-yyyy)
-    df['date'] = pd.to_datetime(df['date'], format='%d-%m-%Y', errors='coerce')
-    # Use standard format if above fails or mixed
+    raw_dates = df['date']
+    df['date'] = pd.to_datetime(raw_dates, format='%d-%m-%Y', errors='coerce')
+    # Fall back to generic parsing of the raw values if the strict format fails for most rows
     if df['date'].isna().sum() > len(df) * 0.5:
-         df['date'] = pd.to_datetime(df['date'], errors='coerce')
+        df['date'] = pd.to_datetime(raw_dates, errors='coerce')
 
     # Ensure required columns exist
     required_cols = ['demo_age_5_17', 'demo_age_17_']
@@ -515,7 +511,7 @@ def apply_strict_normalization(master_df):
     # 1. State Normalization
     master_df['state_norm'] = master_df['state'].apply(normalize_text)
     master_df['state_clean'] = master_df['state_norm'].map(STATE_STANDARD_MAP)
-    master_df['state_clean'].fillna(master_df['state'].str.title(), inplace=True)
+    master_df['state_clean'] = master_df['state_clean'].fillna(master_df['state'].str.title())
     
     # 2. District Normalization
     # Standard Lower/Strip
@@ -530,7 +526,7 @@ def apply_strict_normalization(master_df):
     master_df['district'] = master_df['district_clean']
     
     # Cleanup intermediate columns
-    master_df.drop(columns=['state_norm', 'state_clean', 'district_norm', 'district_clean'], inplace=True, errors='ignore')
+    master_df = master_df.drop(columns=['state_norm', 'state_clean', 'district_norm', 'district_clean'], errors='ignore')
     
     # 3. Structural Audit (Majority Vote for District-State Consistency)
     # This ensures that if 'Aurangabad' appears mostly in Maharashtra, stray 'Aurangabad' entries in Bihar (if data error) get corrected or identified.

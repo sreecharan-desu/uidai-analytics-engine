@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Depends
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, FileResponse, RedirectResponse, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -6,7 +6,6 @@ import os
 
 from app.utils.logger import get_logger
 from app.api.v1.api import api_router
-from app.dependencies import validate_api_key
 
 logger = get_logger()
 

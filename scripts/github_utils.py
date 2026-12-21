@@ -1,6 +1,5 @@
 import subprocess
 import os
-import sys
 import time
 
 # Repo name for storage
