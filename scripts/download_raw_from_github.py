@@ -14,7 +14,7 @@ def download_raw_data():
         # We try both enrollment spellings just in case
         try:
              download_from_release(f, output_dir, tag_name="dataset-raw")
-        except Exception as e:
+        except Exception:
             print(f"Note: Could not download {f}, might be optional or named differently.")
 
 if __name__ == "__main__":
