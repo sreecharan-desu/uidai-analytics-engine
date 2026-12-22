@@ -367,6 +367,18 @@ VALID_DISTRICTS = {
     "Yamunanagar", "Yanam", "Yavatmal", "Zunheboto"
 }
 
+def parse_dates(raw):
+    """Parse UIDAI dates: dd-mm-yyyy first, then ISO (yyyy-mm-dd) for the remaining rows.
+
+    Never uses month-first guessing, so 02-03-2025 is always 2 March.
+    """
+    parsed = pd.to_datetime(raw, format='%d-%m-%Y', errors='coerce')
+    missing = parsed.isna() & raw.notna()
+    if missing.any():
+        parsed[missing] = pd.to_datetime(raw[missing], format='ISO8601', errors='coerce')
+    return parsed
+
+
 def basic_clean(df):
     """Initial basic cleaning of state and district columns."""
     # Drop rows with invalid states like '100000' or garbage
@@ -397,7 +409,7 @@ def process_biometric(file_path):
     df = basic_clean(df)
     
     # Ensure date parsing
-    df['date'] = pd.to_datetime(df['date'], errors='coerce')
+    df['date'] = parse_dates(df['date'])
     
     # Ensure required columns exist
     required_cols = ['bio_age_5_17', 'bio_age_17_']
@@ -417,7 +429,7 @@ def process_enrollment(file_path):
     df = basic_clean(df)
     
     # Ensure date parsing
-    df['date'] = pd.to_datetime(df['date'], errors='coerce')
+    df['date'] = parse_dates(df['date'])
     
     # Ensure required columns exist
     required_cols = ['age_0_5', 'age_5_17', 'age_18_greater']
@@ -437,11 +449,7 @@ def process_demographic(file_path):
     df = basic_clean(df)
     
     # Ensure date parsing (Demographic often has dd-mm-yyyy)
-    raw_dates = df['date']
-    df['date'] = pd.to_datetime(raw_dates, format='%d-%m-%Y', errors='coerce')
-    # Fall back to generic parsing of the raw values if the strict format fails for most rows
-    if df['date'].isna().sum() > len(df) * 0.5:
-        df['date'] = pd.to_datetime(raw_dates, errors='coerce')
+    df['date'] = parse_dates(df['date'])
 
     # Ensure required columns exist
     required_cols = ['demo_age_5_17', 'demo_age_17_']

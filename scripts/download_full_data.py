@@ -36,7 +36,8 @@ def check_existing_file(file_path, expected_total):
     Checks if the local file already exists and has reasonably close record count.
     Used for resuming or skipping.
     """
-    if not os.path.exists(file_path):
+    if not os.path.exists(file_path) or expected_total <= 0:
+        # expected_total == 0 means the count lookup failed; never treat that as "complete"
         return False
     
     try:
@@ -44,7 +45,8 @@ def check_existing_file(file_path, expected_total):
         # This is expensive for huge files but safe
         pd.read_csv(file_path, nrows=1)  # raises if not a valid csv
         # Count lines
-        row_count = sum(1 for _ in open(file_path)) - 1 # subtracting header
+        with open(file_path, encoding="utf-8") as fh:
+            row_count = sum(1 for _ in fh) - 1 # subtracting header
         if row_count >= expected_total:
             return True
     except (OSError, ValueError, pd.errors.ParserError):
@@ -155,7 +157,7 @@ def download_resource(session, name, resource_id):
                 print(f"Phase 1 (ASC): fetched {fetched_asc}/{total_count}", end='\r')
                 current_offset += chunk_size
             else:
-                break
+                raise Exception(f"Download incomplete for {name} (ASC phase). Stopped at {current_offset}/{limit_asc}")
         
         # Part 2: Remaining records from the end (DESC)
         # We fetch (Total - 4,000,000) + a small overlap to be safe
@@ -172,7 +174,7 @@ def download_resource(session, name, resource_id):
                 print(f"Phase 2 (DESC): fetched {fetched_asc + fetched_desc}/{total_count} (Desc Offset: {current_offset})", end='\r')
                 current_offset += chunk_size
             else:
-                break
+                raise Exception(f"Download incomplete for {name} (DESC phase). Stopped at {current_offset}/{limit_desc}")
 
         print("\nMerging and de-duplicating...")
         df_1 = pd.concat(df_asc)
@@ -189,7 +191,8 @@ def download_resource(session, name, resource_id):
     print(f"\nDownload complete for {name}. Saved to {output_file}")
     
     # Immediate upload after download
-    upload_to_release(output_file, tag_name="dataset-raw")
+    if not upload_to_release(output_file, tag_name="dataset-raw"):
+        raise Exception(f"Upload of {output_file} failed")
 
 
 if __name__ == "__main__":
@@ -214,7 +217,8 @@ if __name__ == "__main__":
             if check_existing_file(output_file, total_count):
                 print(f"Skipping {name}: already complete ({total_count} records).")
                 # Still try to upload just in case it wasn't uploaded before
-                upload_to_release(output_file, tag_name="dataset-raw")
+                if not upload_to_release(output_file, tag_name="dataset-raw"):
+                    failed_resources.append(name)
             else:
                 to_download[name] = rid
 
@@ -235,4 +239,4 @@ if __name__ == "__main__":
     
     if failed_resources:
         print(f"Failed downloads: {', '.join(failed_resources)}")
-        exit(1)
+        sys.exit(1)
