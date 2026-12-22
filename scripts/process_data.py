@@ -48,7 +48,7 @@ DISTRICT_ALIAS_MAP = {
     # 1. Karnataka
     "bangalore": "Bengaluru",
     "bangalore rural": "Bengaluru Rural",
-    "bangalore urban": "Bengaluru Urban",
+    "bangalore urban": "Bengaluru",
     "bengaluru south": "Bengaluru",
     "bengaluru urban": "Bengaluru",
     "bengaluru rural": "Bengaluru Rural",
@@ -167,7 +167,6 @@ DISTRICT_ALIAS_MAP = {
     "bulandshahar": "Bulandshahr",
     "baghpat": "Bagpat",
     "shravasti": "Shrawasti",
-    "maharajganj": "Mahrajganj",
     
     "baleswar": "Balasore",
     "keonjhar": "Kendujhar",
