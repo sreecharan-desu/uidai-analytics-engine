@@ -22,8 +22,8 @@ PROCESSED_DATASET_MAP = {
 
 RAW_DATASET_MAP = {
     "biometric": "biometric.csv",
-    "enrollment": "enrolment.csv",
-    "enrolment": "enrolment.csv",
+    "enrollment": "enrollment.csv",
+    "enrolment": "enrollment.csv",
     "demographic": "demographic.csv"
 }
 
@@ -43,7 +43,7 @@ async def stream_from_github(filename: str, tag: str):
     async with httpx.AsyncClient() as client:
         # Get Release Assets
         api_url = f"https://api.github.com/repos/{STORAGE_REPO}/releases/tags/{tag}"
-        resp = await client.get(api_url, headers=headers)
+        resp = await client.get(api_url, headers=headers, timeout=30.0)
         
         if resp.status_code != 200:
             print(f"GitHub API Error: {resp.text}")
@@ -61,20 +61,16 @@ async def stream_from_github(filename: str, tag: str):
     # 2. Define Stream Generator (Manages its own client)
     async def iterfile():
         # Use a fresh client for the stream to ensure context is kept open during iteration
-        async with httpx.AsyncClient(follow_redirects=True) as client:
-             # We need to set Accept header for binary stream
+        async with httpx.AsyncClient(follow_redirects=True, timeout=httpx.Timeout(30.0, read=120.0)) as client:
+            # We need to set Accept header for binary stream
             stream_headers = headers.copy()
             stream_headers["Accept"] = "application/octet-stream"
-            
-            # Using client.stream context manager ensures proper cleanup
-            req = client.build_request("GET", asset_url, headers=stream_headers)
-            r = await client.send(req, stream=True)
-            r.raise_for_status()
-            
-            async for chunk in r.aiter_bytes():
-                yield chunk
-            
-            await r.aclose()
+
+            # The context manager always closes the upstream response, even if the client disconnects
+            async with client.stream("GET", asset_url, headers=stream_headers) as r:
+                r.raise_for_status()
+                async for chunk in r.aiter_bytes():
+                    yield chunk
 
     return StreamingResponse(iterfile(), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 

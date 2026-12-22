@@ -1,7 +1,6 @@
-from fastapi import APIRouter, HTTPException, Depends
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends
 
-
+from app.api.v1.endpoints.datasets import PROCESSED_DATASET_MAP, stream_from_github
 from app.dependencies import validate_api_key
 
 router = APIRouter()
@@ -15,19 +14,4 @@ async def get_powerbi_master_data():
     this endpoint streams the 'master_dataset_final.csv' which is 
     generated and verified by the Jupyter Notebook.
     """
-    try:
-        repo = "sreecharan-desu/uidai-analytics-engine"
-        # URL for the pre-processed master CSV in GitHub Releases
-        url = f"https://github.com/{repo}/releases/download/dataset-latest/master_dataset_final.csv"
-        
-        # We assume the file exists because we just uploaded it.
-        # We proxy the download to let PowerBI see it as a stream from our API.
-        
-        # Redirect to the GitHub Release URL directly
-        # PowerBI can handle HTTP redirects (307 Temporary Redirect by default)
-        return RedirectResponse(url=url)
-
-    except Exception as e:  
-        print(f"Error serving Master CSV: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
+    return await stream_from_github(PROCESSED_DATASET_MAP["master"], tag="dataset-latest")

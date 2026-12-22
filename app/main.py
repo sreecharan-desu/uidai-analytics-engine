@@ -18,7 +18,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -116,7 +116,7 @@ def custom_docs():
     return RedirectResponse(url="/docs.html")
 
 # Mount Public folder for /datasets/ downloads or other assets
-if os.path.exists("public"):
-    app.mount("/", StaticFiles(directory="public", html=True), name="public")
+if os.path.isdir(PUBLIC_DIR):
+    app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="public")
 else:
     logger.warning("Public directory not found. Static files will not be served via FastAPI mount.")
