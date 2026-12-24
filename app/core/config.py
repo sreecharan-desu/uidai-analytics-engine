@@ -1,9 +1,32 @@
 import os
 from dotenv import load_dotenv
 from pydantic import BaseModel
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 load_dotenv()
+
+# Same-origin dashboard hosts: local uvicorn/Docker and the live site.
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "https://uidai.sreecharandesu.in",
+)
+
+
+def get_cors_origins() -> List[str]:
+    """Return allowed browser origins. Wildcard and credentialed CORS are rejected."""
+    raw = os.getenv("CORS_ORIGINS", "").strip()
+    if not raw:
+        return list(DEFAULT_CORS_ORIGINS)
+
+    origins: List[str] = []
+    for part in raw.split(","):
+        origin = part.strip().rstrip("/")
+        if not origin or origin == "*":
+            continue
+        origins.append(origin)
+    return origins or list(DEFAULT_CORS_ORIGINS)
+
 
 class Settings(BaseModel):
     """
