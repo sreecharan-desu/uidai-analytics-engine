@@ -66,16 +66,50 @@ def test_integrate_datasets_builds_master(tmp_path, monkeypatch):
     assert not master[["total_activity"]].isna().any().any()
 
 
-def _write_outputs(tmp_path, drop_column=None, empty=None):
+def _write_outputs(tmp_path, drop_column=None, empty=None, master_rows=3, empty_date=False, invalid_date=False):
     for name, cols in check_data_quality.REQUIRED_COLUMNS.items():
-        _write_csv(tmp_path / name, cols, drop_column if name == "biometric_full.csv" else None, name == empty)
-    _write_csv(tmp_path / "master.csv", check_data_quality.MASTER_REQUIRED, None, False)
+        _write_csv(
+            tmp_path / name,
+            cols,
+            drop_column if name == "biometric_full.csv" else None,
+            name == empty,
+            rows=1,
+            empty_date=empty_date and name == "biometric_full.csv",
+            invalid_date=invalid_date and name == "biometric_full.csv",
+        )
+    _write_csv(
+        tmp_path / "master.csv",
+        check_data_quality.MASTER_REQUIRED,
+        None,
+        False,
+        rows=master_rows,
+        empty_date=empty_date,
+        invalid_date=invalid_date,
+    )
 
 
-def _write_csv(path, cols, drop, empty):
+def _write_csv(path, cols, drop, empty, rows=1, empty_date=False, invalid_date=False):
     cols = sorted(c for c in cols if c != drop)
-    rows = [] if empty else [",".join("1" for _ in cols)]
-    path.write_text(",".join(cols) + "\n" + "\n".join(rows) + ("\n" if rows else ""))
+    if empty:
+        path.write_text(",".join(cols) + "\n")
+        return
+    written = []
+    for _ in range(rows):
+        values = []
+        for col in cols:
+            if col == "date":
+                if empty_date:
+                    values.append("")
+                elif invalid_date:
+                    values.append("not-a-date")
+                else:
+                    values.append("2024-01-15")
+            elif col in {"state", "district", "source_dataset"}:
+                values.append("Karnataka" if col == "state" else "Bengaluru" if col == "district" else "Biometric")
+            else:
+                values.append("1")
+        written.append(",".join(values))
+    path.write_text(",".join(cols) + "\n" + "\n".join(written) + "\n")
 
 
 def _run_check(tmp_path, monkeypatch):

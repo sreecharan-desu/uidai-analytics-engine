@@ -82,8 +82,10 @@ def test_large_download_raises_on_incomplete_phase(monkeypatch, tmp_path):
     mod = _load_download_full(monkeypatch, tmp_path)
     first = [{"date": "01-01-2025", "state": "a", "district": "b", "pincode": 1}]
 
+    first_page = first * 10000
+
     def fake_fetch(session, rid, offset, limit=10000, sort_order="asc"):
-        return (first, 6_000_000) if offset == 0 and sort_order == "asc" else ([], 0)
+        return (first_page, 6_000_000) if offset == 0 and sort_order == "asc" else ([], 0)
 
     monkeypatch.setattr(mod, "fetch_chunk", fake_fetch)
     with pytest.raises(Exception, match="incomplete"):

@@ -1,7 +1,9 @@
 
-import pandas as pd
-import re
+import json
 import os
+import re
+
+import pandas as pd
 
 # ==========================================
 # CONSTANTS & MAPS
@@ -73,10 +75,9 @@ DISTRICT_ALIAS_MAP = {
     "hasan": "Hassan",
     "ramanagar": "Ramanagara",
     
-    # 2. Maharashtra
+    # 2. Maharashtra (aurangabad is scoped by state; Bihar also has Aurangabad)
     "ahmednagar": "Ahilyanagar",
     "ahmed nagar": "Ahilyanagar",
-    "aurangabad": "Chhatrapati Sambhajinagar",
     "osmanabad": "Dharashiv",
     "beed": "Bid",
     "buldhana": "Buldana",
@@ -238,6 +239,14 @@ DISTRICT_ALIAS_MAP = {
     "kasaragod": "Kasargod"
 }
 
+# Aliases that are valid only in one state. A global Aurangabad rewrite
+# turned both Maharashtra and Bihar districts into Chhatrapati Sambhajinagar.
+STATE_DISTRICT_ALIAS_MAP = {
+    "maharashtra": {
+        "aurangabad": "Chhatrapati Sambhajinagar",
+    },
+}
+
 VALID_STATES = {
     "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
     "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
@@ -267,13 +276,55 @@ def normalize_text(x):
     return x
 
 
+def _district_key(series):
+    return series.astype(str).str.lower().str.strip().str.replace(r'\s+', ' ', regex=True)
+
+
+def apply_district_aliases(df):
+    """Apply global aliases, then state-scoped aliases that must not leak across states."""
+    keys = _district_key(df['district'])
+    global_map = {k.lower(): v for k, v in DISTRICT_ALIAS_MAP.items()}
+    mapped = keys.replace(global_map)
+
+    for state_name, aliases in STATE_DISTRICT_ALIAS_MAP.items():
+        canonical_state = STATE_STANDARD_MAP.get(state_name, state_name.title())
+        state_map = {k.lower(): v for k, v in aliases.items()}
+        mask = df['state'] == canonical_state
+        if mask.any():
+            mapped.loc[mask] = keys.loc[mask].replace({**global_map, **state_map})
+
+    return mapped.str.title()
+
+
+def unique_value_map(df, key_col, value_col):
+    """Map key -> value only when every trusted row agrees on that value."""
+    if df.empty:
+        return {}
+    nunique = df.groupby(key_col)[value_col].nunique(dropna=True)
+    unique_keys = nunique[nunique == 1].index
+    if len(unique_keys) == 0:
+        return {}
+    subset = df[df[key_col].isin(unique_keys)]
+    return subset.groupby(key_col)[value_col].first().to_dict()
+
+
+# Populated by apply_strict_normalization so callers can reconcile counts.
+LAST_NORMALIZATION_RESULT = {
+    "kept": None,
+    "quarantine": None,
+    "input_rows": 0,
+    "kept_rows": 0,
+    "quarantined_rows": 0,
+}
+
+
 # Valid Districts Whitelist (Extracted from Ideal Dataset)
 VALID_DISTRICTS = {
     "Adilabad", "Agar Malwa", "Agra", "Ahilyanagar", "Ahmedabad", "Aizawl", "Ajmer", "Akola", "Alappuzha", "Aligarh",
     "Alipurduar", "Alirajpur", "Alluri Sitharama Raju", "Almora", "Alwar", "Ambala", "Ambedkar Nagar", "Amethi",
     "Amravati", "Amreli", "Amritsar", "Amroha", "Anakapalli", "Anand", "Ananthapuramu", "Anantnag", "Andamans",
     "Angul", "Anjaw", "Annamayya", "Anugal", "Anuppur", "Araria", "Ariyalur", "Arvalli", "Arwal", "Ashoknagar",
-    "Auraiya", "Ayodhya", "Azamgarh", "Badgam", "Bagalkot", "Bageshwar", "Bagpat", "Bahraich", "Bajali", "Baksa",
+    "Auraiya", "Aurangabad", "Ayodhya", "Azamgarh", "Badgam", "Bagalkot", "Bageshwar", "Bagpat", "Bahraich", "Bajali", "Baksa",
     "Balaghat", "Balangir", "Balasore", "Balianta", "Ballari", "Ballia", "Balod", "Baloda Bazar", "Balotra",
     "Balrampur", "Banaskantha", "Banda", "Bandipore", "Bandipur", "Banka", "Bankura", "Banswara", "Bapatla",
     "Barabanki", "Baramula", "Baran", "Bardez", "Bareilly", "Bargarh", "Barmer", "Barnala", "Barpeta", "Barwani",
@@ -514,121 +565,102 @@ def integrate_datasets():
 
 def apply_strict_normalization(master_df):
     print("Applying Strict Name Normalization...")
-    
+    master_df = master_df.copy()
+    input_rows = len(master_df)
+
     # 1. State Normalization
     master_df['state_norm'] = master_df['state'].apply(normalize_text)
     master_df['state_clean'] = master_df['state_norm'].map(STATE_STANDARD_MAP)
     master_df['state_clean'] = master_df['state_clean'].fillna(master_df['state'].str.title())
-    
-    # 2. District Normalization
-    # Standard Lower/Strip
-    master_df['district_norm'] = master_df['district'].astype(str).str.lower().str.strip().str.replace(r'\s+', ' ', regex=True)
-    
-    # Map Replacements
-    normalized_alias_map = {k.lower(): v for k, v in DISTRICT_ALIAS_MAP.items()}
-    master_df['district_clean'] = master_df['district_norm'].replace(normalized_alias_map).str.title()
-    
-    # Update Standard Columns
+
+    # 2. District Normalization (state must already be canonical so scoped aliases apply)
     master_df['state'] = master_df['state_clean']
-    master_df['district'] = master_df['district_clean']
-    
-    # Cleanup intermediate columns
-    master_df = master_df.drop(columns=['state_norm', 'state_clean', 'district_norm', 'district_clean'], errors='ignore')
-    
-    # 3. Structural Audit (Majority Vote for District-State Consistency)
-    # This ensures that if 'Aurangabad' appears mostly in Maharashtra, stray 'Aurangabad' entries in Bihar (if data error) get corrected or identified.
-    # Note: Valid duplicate district names across states exist (e.g. Pratapgarh), but this map is a safety heuristic.
-    # The original report script used this, so we retain it for consistency.
-    
-    district_state_counts = master_df.groupby(['district', 'state']).size().reset_index(name='count')
-    authoritative_map = district_state_counts.sort_values('count', ascending=False).drop_duplicates('district')[['district', 'state']]
-    authoritative_dict = dict(zip(authoritative_map['district'], authoritative_map['state']))
-    
-    # Explicit Overrides from Report
+    master_df['district'] = apply_district_aliases(master_df)
+
+    master_df = master_df.drop(columns=['state_norm', 'state_clean'], errors='ignore')
+
+    # 3. Fill a missing/invalid state only when the district maps to exactly one valid state.
+    # Never overwrite a state that is already valid, and never guess for shared names
+    # such as Bilaspur (Chhattisgarh / Himachal Pradesh).
+    valid_state_mask = master_df['state'].isin(VALID_STATES)
+    unique_district_state = unique_value_map(master_df[valid_state_mask], 'district', 'state')
     manual_overrides = {
         'Leh': 'Ladakh', 'Kargil': 'Ladakh',
         'Mahabubnagar': 'Telangana', 'Rangareddy': 'Telangana', 'Khammam': 'Telangana'
     }
-    authoritative_dict.update(manual_overrides)
-    
-    # Apply standard state mapping based on district
-    # Note: This is aggressive. It assumes a district name matches strictly to ONE state.
-    # Use with caution. The original script did key-value mapping filling NaNs.
-    # Here we will only fill if state is missing or explicitly invalid, to avoid re-mapping valid duplicates like Bilaspur (HP/CG).
-    # However, the original script line was:
-    # master_df['state'] = master_df['district'].map(authoritative_dict).fillna(master_df['state'])
-    # This DOES overwrite existing state if district is in dict. Given the user asked to "integrate all logic", I will use it but add a safety check for known duplicates if I knew them.
-    # For now, I will trust the user's logic from the Report script.
-    
-    master_df['state'] = master_df['district'].map(authoritative_dict).fillna(master_df['state'])
-    
-    # ---------------------------------------------------------
-    # 3.4 Valid List Enforcement (Moved from basic_clean)
-    # ---------------------------------------------------------
-    # Now that we have aliased "Baleshwar" -> "Balasore", we check validity.
+    fill_mask = ~master_df['state'].isin(VALID_STATES)
+    guessed_state = master_df.loc[fill_mask, 'district'].map(unique_district_state).astype(object)
+    override_state = master_df.loc[fill_mask, 'district'].map(manual_overrides).astype(object)
+    guessed_state = guessed_state.fillna(override_state)
+    master_df.loc[fill_mask, 'state'] = guessed_state.fillna(master_df.loc[fill_mask, 'state'].astype(object))
+
+    # Re-apply state-scoped aliases if a state was filled in above.
+    master_df['district'] = apply_district_aliases(master_df)
+
     # Any district NOT in VALID_DISTRICTS becomes "Unknown"
-    # This ensures we don't kill aliases early.
-    
-    # But wait, VALID_DISTRICTS contains the Target names.
-    # So if we have "Balasore" now, it is valid.
-    # If we have "Garbage", it becomes Unknown.
-    
     valid_dist_mask = master_df['district'].isin(VALID_DISTRICTS)
     master_df.loc[~valid_dist_mask, 'district'] = 'Unknown'
-    
+
     # ---------------------------------------------------------
-    # 3.5 Pincode-Based Recovery (Crusial for recovering ~1.6M rows)
+    # 3.5 Pincode-Based Recovery
     # ---------------------------------------------------------
     print("Running Pincode Recovery for Missing/Invalid Locations...")
-    
-    # Identify "Trusted" rows for learning maps
-    # Trusted = Valid State AND (Valid District OR (District is known valid alias))
-    # Since we already aliased districts, we just check our maps.
-    
-    # Build Maps from currently valid data
-    # (We use the state_clean and district_clean columns implicitly via the current state/dist columns)
-    
+
     valid_state_mask = master_df['state'].isin(VALID_STATES)
     valid_dist_mask = master_df['district'].isin(VALID_DISTRICTS)
-    
     trusted_df = master_df[valid_state_mask & valid_dist_mask]
-    
+
     if not trusted_df.empty:
-        # Pincode -> State (Majority Vote)
-        pincode_state_map = trusted_df.groupby('pincode')['state'].agg(lambda x: x.value_counts().idxmax()).to_dict()
-        
-        # Pincode -> District (Majority Vote)
-        pincode_dist_map = trusted_df.groupby('pincode')['district'].agg(lambda x: x.value_counts().idxmax()).to_dict()
-        
-        # Apply Recovery
-        
-        # 1. Recover States
-        # If state is NOT valid, try pincode map
+        # Recover only when the pincode maps to exactly one state / district.
+        pincode_state_map = unique_value_map(trusted_df, 'pincode', 'state')
+        pincode_dist_map = unique_value_map(trusted_df, 'pincode', 'district')
+
         mask_bad_state = ~master_df['state'].isin(VALID_STATES)
-        master_df.loc[mask_bad_state, 'state'] = master_df.loc[mask_bad_state, 'pincode'].map(pincode_state_map).fillna(master_df.loc[mask_bad_state, 'state'])
-        
-        # 2. Recover Districts
-        # If district is 'Unknown' or None, try pincode map
+        recovered_state = master_df.loc[mask_bad_state, 'pincode'].map(pincode_state_map).astype(object)
+        master_df.loc[mask_bad_state, 'state'] = recovered_state.fillna(
+            master_df.loc[mask_bad_state, 'state'].astype(object)
+        )
+
         mask_bad_dist = (master_df['district'] == 'Unknown') | (master_df['district'].isna())
-        master_df.loc[mask_bad_dist, 'district'] = master_df.loc[mask_bad_dist, 'pincode'].map(pincode_dist_map).fillna(master_df.loc[mask_bad_dist, 'district'])
-        
+        recovered_dist = master_df.loc[mask_bad_dist, 'pincode'].map(pincode_dist_map).astype(object)
+        master_df.loc[mask_bad_dist, 'district'] = recovered_dist.fillna(
+            master_df.loc[mask_bad_dist, 'district'].astype(object)
+        )
+
+        master_df['district'] = apply_district_aliases(master_df)
         print("Pincode Recovery Complete.")
     else:
         print("Warning: Not enough trusted data for Pincode Recovery.")
 
-    # 4. Final Strict Filter: Keep only Valid States
-    print("Filtering invalid states...")
-    before_count = len(master_df)
-    # Filter only rows where state is in VALID_STATES
-    master_df = master_df[master_df['state'].isin(VALID_STATES)]
-    dropped_count = before_count - len(master_df)
-    if dropped_count > 0:
-        print(f"Dropped {dropped_count} rows with invalid/garbage state names.")
+    # 4. Quarantine remaining invalid states so counts stay reconcilable.
+    print("Quarantining invalid states...")
+    valid_mask = master_df['state'].isin(VALID_STATES)
+    kept_df = master_df[valid_mask].copy()
+    quarantine_df = master_df[~valid_mask].copy()
+    kept_rows = len(kept_df)
+    quarantined_rows = len(quarantine_df)
 
-    print(f"Unique States after Normalization: {master_df['state'].nunique()}")
-    print(f"Unique Districts after Normalization: {master_df['district'].nunique()}")
-    
-    return master_df
+    print(
+        f"Input rows: {input_rows}; kept: {kept_rows}; "
+        f"quarantined: {quarantined_rows}; reconcile: {kept_rows + quarantined_rows == input_rows}"
+    )
+    if kept_rows + quarantined_rows != input_rows:
+        raise RuntimeError("Normalization row counts do not reconcile")
+
+    LAST_NORMALIZATION_RESULT.update(
+        {
+            "kept": kept_df,
+            "quarantine": quarantine_df,
+            "input_rows": input_rows,
+            "kept_rows": kept_rows,
+            "quarantined_rows": quarantined_rows,
+        }
+    )
+
+    print(f"Unique States after Normalization: {kept_df['state'].nunique()}")
+    print(f"Unique Districts after Normalization: {kept_df['district'].nunique()}")
+
+    return kept_df
 
 if __name__ == "__main__":
     print("Starting Aadhaar Data Processing Pipeline...")
@@ -645,6 +677,26 @@ if __name__ == "__main__":
     output_path = "public/master_dataset_final.csv"
     print(f"Saving Master Dataset to {output_path}...")
     master_df.to_csv(output_path, index=False)
+
+    quarantine_df = LAST_NORMALIZATION_RESULT.get("quarantine")
+    os.makedirs("public/datasets", exist_ok=True)
+    quarantine_path = "public/datasets/quarantine_invalid_states.csv"
+    if quarantine_df is None:
+        quarantine_df = master_df.iloc[0:0].copy()
+    print(f"Saving quarantined rows to {quarantine_path} ({len(quarantine_df)} rows)...")
+    quarantine_df.to_csv(quarantine_path, index=False)
+
+    counts = {
+        "input_rows": LAST_NORMALIZATION_RESULT["input_rows"],
+        "kept_rows": LAST_NORMALIZATION_RESULT["kept_rows"],
+        "quarantined_rows": LAST_NORMALIZATION_RESULT["quarantined_rows"],
+        "master_rows": len(master_df),
+    }
+    counts_path = "public/datasets/processing_counts.json"
+    with open(counts_path, "w", encoding="utf-8") as fh:
+        json.dump(counts, fh, indent=2)
+        fh.write("\n")
+    print(f"Wrote processing counts to {counts_path}: {counts}")
     
     # Save Individual Normalized Datasets (Split by source)
     print("Saving Individual Normalized Datasets...")

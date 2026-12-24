@@ -7,7 +7,7 @@ from app.utils.logger import get_logger
 logger = get_logger()
 
 async def validate_api_key(request: Request):
-    api_key = request.headers.get("x-api-key") or request.query_params.get("api_key")
+    api_key = request.headers.get("x-api-key")
     
     expected = settings.CLIENT_API_KEY
     if not api_key or not expected or not hmac.compare_digest(api_key.encode(), expected.encode()):
