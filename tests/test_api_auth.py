@@ -28,10 +28,12 @@ def test_wrong_key_is_rejected(monkeypatch):
         asyncio.run(validate_api_key(_Req(headers={"x-api-key": "other"})))
 
 
-def test_header_and_query_key_accepted(monkeypatch):
+def test_header_key_accepted_and_query_key_rejected(monkeypatch):
     monkeypatch.setattr(settings, "CLIENT_API_KEY", "expected-value")
     assert asyncio.run(validate_api_key(_Req(headers={"x-api-key": "expected-value"}))) == "expected-value"
-    assert asyncio.run(validate_api_key(_Req(query={"api_key": "expected-value"}))) == "expected-value"
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(validate_api_key(_Req(query={"api_key": "expected-value"})))
+    assert exc.value.status_code == 401
 
 
 def test_unset_server_key_rejects_empty_request(monkeypatch):

@@ -12,13 +12,25 @@ def upload_processed_data():
         "public/datasets/enrollment_full.csv",
         "public/datasets/demographic_full.csv"
     ]
-    
+
     print("Starting upload of processed datasets to GitHub...")
+    missing = []
+    failed = []
     for file_path in files_to_upload:
-        if os.path.exists(file_path):
-            upload_to_release(file_path, tag_name="dataset-latest")
-        else:
-            print(f"Warning: File not found {file_path}")
+        if not os.path.exists(file_path):
+            print(f"Error: File not found {file_path}")
+            missing.append(file_path)
+            continue
+        if not upload_to_release(file_path, tag_name="dataset-latest"):
+            failed.append(file_path)
+
+    if missing or failed:
+        if missing:
+            print(f"Missing files: {', '.join(missing)}")
+        if failed:
+            print(f"Failed uploads: {', '.join(failed)}")
+        return False
+    return True
 
 if __name__ == "__main__":
-    upload_processed_data()
+    sys.exit(0 if upload_processed_data() else 1)

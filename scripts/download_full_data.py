@@ -106,6 +106,31 @@ def fetch_chunk(session, resource_id, offset, limit=10000, sort_order="asc"):
             
     return [], 0
 
+def _expected_chunk_len(offset, chunk_size, total_count):
+    remaining = max(total_count - offset, 0)
+    return min(chunk_size, remaining)
+
+
+def _assert_chunk(name, records, offset, chunk_size, total_count):
+    expected = _expected_chunk_len(offset, chunk_size, total_count)
+    if expected == 0:
+        return
+    if not records:
+        raise Exception(f"Download incomplete for {name}. Stopped at {offset}/{total_count}")
+    if len(records) != expected:
+        raise Exception(
+            f"Short download page for {name} at offset {offset}: "
+            f"got {len(records)} rows, expected {expected}"
+        )
+
+
+def _assert_total(name, actual, expected):
+    if actual != expected:
+        raise Exception(
+            f"Download incomplete for {name}: got {actual} rows, expected {expected}"
+        )
+
+
 def download_resource(session, name, resource_id):
     print(f"\nStarting download for {name} ({resource_id})...")
     output_file = os.path.join(OUTPUT_DIR, f"{name}.csv")
@@ -118,6 +143,7 @@ def download_resource(session, name, resource_id):
         raise Exception(f"No records found for {name} or initial fetch failed.")
 
     print(f"Total records to fetch: {total_count}")
+    _assert_chunk(name, records, 0, chunk_size, total_count)
     
     if total_count <= 5000000:
         # Standard forward download
@@ -128,15 +154,14 @@ def download_resource(session, name, resource_id):
         current_offset = chunk_size
         while current_offset < total_count:
             chunk_records, _ = fetch_chunk(session, resource_id, current_offset, chunk_size)
-            if chunk_records:
-                df_all.append(pd.DataFrame(chunk_records))
-                fetched_count += len(chunk_records)
-                print(f"fetched {fetched_count}/{total_count}", end='\r')
-                current_offset += chunk_size
-            else:
-                raise Exception(f"Download incomplete for {name}. Stopped at {current_offset}/{total_count}")
+            _assert_chunk(name, chunk_records, current_offset, chunk_size, total_count)
+            df_all.append(pd.DataFrame(chunk_records))
+            fetched_count += len(chunk_records)
+            print(f"fetched {fetched_count}/{total_count}", end='\r')
+            current_offset += chunk_size
         
         final_df = pd.concat(df_all)
+        _assert_total(name, len(final_df), total_count)
         final_df.to_csv(output_file, index=False)
     else:
         # Bi-directional download to bypass 5M offset limit
@@ -151,13 +176,11 @@ def download_resource(session, name, resource_id):
         current_offset = chunk_size
         while current_offset < limit_asc:
             chunk_records, _ = fetch_chunk(session, resource_id, current_offset, chunk_size, sort_order="asc")
-            if chunk_records:
-                df_asc.append(pd.DataFrame(chunk_records))
-                fetched_asc += len(chunk_records)
-                print(f"Phase 1 (ASC): fetched {fetched_asc}/{total_count}", end='\r')
-                current_offset += chunk_size
-            else:
-                raise Exception(f"Download incomplete for {name} (ASC phase). Stopped at {current_offset}/{limit_asc}")
+            _assert_chunk(name, chunk_records, current_offset, chunk_size, limit_asc)
+            df_asc.append(pd.DataFrame(chunk_records))
+            fetched_asc += len(chunk_records)
+            print(f"Phase 1 (ASC): fetched {fetched_asc}/{total_count}", end='\r')
+            current_offset += chunk_size
         
         # Part 2: Remaining records from the end (DESC)
         # We fetch (Total - 4,000,000) + a small overlap to be safe
@@ -168,13 +191,12 @@ def download_resource(session, name, resource_id):
         
         while current_offset < limit_desc:
             chunk_records, _ = fetch_chunk(session, resource_id, current_offset, chunk_size, sort_order="desc")
-            if chunk_records:
-                df_desc.append(pd.DataFrame(chunk_records))
-                fetched_desc += len(chunk_records)
-                print(f"Phase 2 (DESC): fetched {fetched_asc + fetched_desc}/{total_count} (Desc Offset: {current_offset})", end='\r')
-                current_offset += chunk_size
-            else:
-                raise Exception(f"Download incomplete for {name} (DESC phase). Stopped at {current_offset}/{limit_desc}")
+            expected_desc_total = min(limit_desc, total_count)
+            _assert_chunk(name, chunk_records, current_offset, chunk_size, expected_desc_total)
+            df_desc.append(pd.DataFrame(chunk_records))
+            fetched_desc += len(chunk_records)
+            print(f"Phase 2 (DESC): fetched {fetched_asc + fetched_desc}/{total_count} (Desc Offset: {current_offset})", end='\r')
+            current_offset += chunk_size
 
         print("\nMerging and de-duplicating...")
         df_1 = pd.concat(df_asc)
@@ -184,6 +206,7 @@ def download_resource(session, name, resource_id):
         final_df = pd.concat([df_1, df_2])
         # Sorting and de-duplicating on all columns ensures consistency
         final_df = final_df.drop_duplicates().sort_values(["date", "state", "district", "pincode"])
+        _assert_total(name, len(final_df), total_count)
         
         final_df.to_csv(output_file, index=False)
         print(f"Final record count after de-duplication: {len(final_df)}")

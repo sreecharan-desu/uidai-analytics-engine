@@ -20,12 +20,13 @@ GitHub Release  dataset-raw          (storage repo, raw CSVs)
    v
 scripts/process_data.py
    - parse dates, compute per-dataset totals
-   - normalise state / district spellings (alias maps)
-   - drop rows whose state is not a valid Indian state or UT
-   - recover missing districts from pincode majority vote
+   - normalise state / district spellings (aliases scoped by state)
+   - keep a valid original state; do not guess a state for a shared district name
+   - recover a missing location from a pincode only when that pin maps to one place
+   - quarantine rows whose state is still invalid and write reconcilable counts
    - write master_dataset_final.csv and *_full.csv per source
    v
-scripts/check_data_quality.py        (fails on missing/empty outputs or columns)
+scripts/check_data_quality.py        (fails on missing/empty outputs, columns, dates, or row-count loss)
    |  scripts/upload_to_github.py
    v
 GitHub Release  dataset-latest  ->  Power BI / API
@@ -33,7 +34,7 @@ GitHub Release  dataset-latest  ->  Power BI / API
 
 Two GitHub Actions workflows run this on a schedule: `monthly-raw-download.yml` and `monthly-clean-processing.yml` (triggered after the first, or manually).
 
-The FastAPI app in `app/` serves the dashboard page and proxies dataset downloads. Protected routes require an `x-api-key` header matching `CLIENT_API_KEY`.
+The FastAPI app in `app/` serves the dashboard page and streams CSV files from private GitHub release assets. Protected routes require an `x-api-key` header matching `CLIENT_API_KEY`. Query-string API keys are rejected.
 
 ## Local setup
 
@@ -74,7 +75,7 @@ Tests use the tiny CSVs in `tests/fixtures/` or generate files in a temp directo
 - Load `master_dataset_final.csv` for cross-dataset views; use `source_dataset` (Biometric, Enrollment, Demographic) to slice, and `total_activity` as the combined measure.
 - Use the `*_full.csv` files when you need only one source and its age-band columns.
 - Join or filter on the cleaned `state` and `district` columns. Districts that could not be matched to the valid list and could not be recovered from pincode are labelled `Unknown`.
-- District-to-state assignment uses a majority vote over the data, so districts that share a name across states (for example Bilaspur) can be mis-assigned; check these when drilling down.
+- Shared district names such as Bilaspur keep the original valid state. The pipeline does not reassign those rows by majority vote.
 
 ## Stack
 

@@ -84,7 +84,7 @@ def test_apply_strict_normalization_maps_aliases():
     assert len(odisha_rows) >= 1
 
 
-def test_apply_strict_normalization_drops_invalid_states():
+def test_apply_strict_normalization_quarantines_invalid_states():
     df = pd.DataFrame(
         {
             "state": ["NotAState", "Karnataka"],
@@ -99,6 +99,11 @@ def test_apply_strict_normalization_drops_invalid_states():
     result = apply_strict_normalization(df)
     assert len(result) == 1
     assert result["state"].iloc[0] == "Karnataka"
+    from process_data import LAST_NORMALIZATION_RESULT
+
+    assert LAST_NORMALIZATION_RESULT["kept_rows"] + LAST_NORMALIZATION_RESULT["quarantined_rows"] == 2
+    assert LAST_NORMALIZATION_RESULT["quarantined_rows"] == 1
+    assert LAST_NORMALIZATION_RESULT["quarantine"]["state"].iloc[0] == "Notastate"
 
 
 def test_fixture_csvs_are_nonempty():
