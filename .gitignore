@@ -6,12 +6,14 @@ coverage
 .vercel
 .env*.local
 venv
+.venv
 .agent
 .agent/workflows
 
 # Ignore all large CSVs to prevent GitHub rejection (using Releases instead)
 *.csv
 public/datasets/*.csv
+public/datasets/processing_counts.json
 public/datasets/split_data/*.csv
 split_data/
 public/datasets/master_parts/*.csv

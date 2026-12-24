@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import os
 
+from app.core.config import get_cors_origins
 from app.utils.logger import get_logger
 from app.api.v1.api import api_router
 
@@ -15,12 +16,15 @@ app = FastAPI(
     redoc_url=None
 )
 
+# The dashboard HTML is same-origin and does not call the API from the browser.
+# Cross-origin reads are limited to the documented local and deployed hosts.
+# Credentials stay off; this is not a cookie-authenticated API.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=get_cors_origins(),
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "HEAD", "OPTIONS"],
+    allow_headers=["Accept", "Content-Type", "x-api-key"],
 )
 
 @app.middleware("http")
@@ -91,20 +95,25 @@ def read_root():
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 
-@app.get("/dashboard")
-def dashboard():
-    # On Vercel, static files in 'public' are often not available to the function 
-    # but are served by Vercel's CDN. 
+def _dashboard_file():
+    # On Vercel, static files in 'public' are often not available to the function
+    # but are served by Vercel's CDN.
     # Try finding it locally first (for local dev).
     path = os.path.join(PUBLIC_DIR, "dashboard.html")
     if not os.path.exists(path):
-         path = os.path.join("public", "dashboard.html")
-    
+        path = os.path.join("public", "dashboard.html")
+
     if os.path.exists(path):
-         return FileResponse(path)
-    
+        return FileResponse(path)
+
     # Fallback: Redirect to the static file hosted by Vercel
     return RedirectResponse(url="/dashboard.html")
+
+
+@app.get("/dashboard")
+@app.get("/dashboard/")
+def dashboard():
+    return _dashboard_file()
 
 @app.get("/docs")
 def custom_docs():
