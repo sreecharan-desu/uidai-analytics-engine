@@ -20,7 +20,7 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          pip install pandas requests python-dotenv
+          pip install -r requirements-etl.txt
 
       - name: Download and Upload Raw Data to GitHub Release
         env:

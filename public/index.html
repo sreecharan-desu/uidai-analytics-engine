@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Civicflow — cleaned Aadhaar enrolment and update statistics</title>
+  <meta name="description" content="Civicflow prepares public monthly Aadhaar enrolment and update statistics for district comparison. The published report is open. Full tables stay private.">
+  <meta name="theme-color" content="#f4f0e8">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://uidai.sreecharandesu.in/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://uidai.sreecharandesu.in/">
+  <meta property="og:title" content="Civicflow — cleaned Aadhaar enrolment and update statistics">
+  <meta property="og:description" content="Public monthly Aadhaar enrolment and update statistics, cleaned for district comparison.">
+  <meta property="og:image" content="https://uidai.sreecharandesu.in/og-image.png">
+  <meta property="og:site_name" content="Civicflow">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Civicflow — cleaned Aadhaar enrolment and update statistics">
+  <meta name="twitter:description" content="Public monthly Aadhaar enrolment and update statistics, cleaned for district comparison.">
+  <meta name="twitter:image" content="https://uidai.sreecharandesu.in/og-image.png">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="">
+        Civicflow
+      </a>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="nav" id="site-nav" data-nav>
+        <a href="/" aria-current="page">Home</a>
+        <a href="/dashboard">Report</a>
+        <a href="/docs">Notes</a>
+        <a href="https://github.com/sreecharan-desu/hack.civicflow" rel="noopener noreferrer" target="_blank">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero">
+      <p class="kicker">Public statistics, prepared carefully</p>
+      <h1>District-level Aadhaar figures you can compare.</h1>
+      <p class="lead">Civicflow downloads the public monthly enrolment, demographic-update, and biometric-update extracts, standardises place names, and publishes a Power BI report. The full tables stay private. This site does not collect personal Aadhaar data and is not an official UIDAI service.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="/dashboard">Open the report</a>
+        <a class="btn btn-secondary" href="/docs">Read the notes</a>
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <div class="banner" data-api-status>Checking whether the dataset API is configured…</div>
+    </section>
+
+    <section class="wrap section">
+      <h2>What this site is for</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>Read the published report</h3>
+          <p>The dashboard embeds the latest Power BI view of enrolment and update trends. It does not require an API key.</p>
+        </article>
+        <article class="card">
+          <h3>See how the tables are prepared</h3>
+          <p>The notes describe the monthly download, place-name cleaning, and the checks that stop a short or inconsistent file from being published.</p>
+        </article>
+        <article class="card">
+          <h3>Request authenticated tables</h3>
+          <p>Cleaned CSV files are streamed only when a client key and storage token are configured. Missing credentials close those routes; they do not take the public pages down.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <h2>What stays off this deployment</h2>
+      <p class="muted">The monthly download and cleaning jobs run on GitHub Actions with pandas. Those jobs, the raw extracts, and the master table are not part of the Vercel function. Vercel serves the public pages and a slim authenticated API.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Civicflow is an independent college project that analyses public data.gov.in extracts.</p>
+      <p>It is not affiliated with UIDAI. Figures describe published aggregates, not individual residents.</p>
+    </div>
+  </footer>
+  <script src="/site.js"></script>
+</body>
+</html>

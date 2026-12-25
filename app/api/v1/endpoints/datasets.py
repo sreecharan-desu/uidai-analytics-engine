@@ -1,15 +1,15 @@
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
-import os
 import httpx
 
+from app.core.config import github_token
 from app.dependencies import validate_api_key
 
 router = APIRouter()
 
 # Config
 STORAGE_REPO = "sreecharan-desu/uidai-data-storage"
-GH_PAT = os.getenv("GH_PAT") or os.getenv("GH_TOKEN")
+GH_PAT = github_token()
 
 # Dataset Maps
 PROCESSED_DATASET_MAP = {
@@ -84,10 +84,14 @@ async def _find_release_asset_url(client: httpx.AsyncClient, headers: dict, rele
 
 async def stream_from_github(filename: str, tag: str):
     """Streams a file from a private GitHub release using async httpx."""
-    if not GH_PAT:
-        raise HTTPException(status_code=500, detail="Server configuration error: Missing GitHub Token.")
+    token = GH_PAT or github_token()
+    if not token:
+        raise HTTPException(
+            status_code=503,
+            detail="Dataset storage is not configured on this deployment. The public dashboard remains available.",
+        )
 
-    headers = {"Authorization": f"token {GH_PAT}", "Accept": "application/vnd.github.v3+json"}
+    headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"}
 
     async with httpx.AsyncClient() as client:
         api_url = f"https://api.github.com/repos/{STORAGE_REPO}/releases/tags/{tag}"

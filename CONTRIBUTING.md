@@ -18,7 +18,7 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open [http://127.0.0.1:8000/dashboard](http://127.0.0.1:8000/dashboard) or [http://127.0.0.1:8000/dashboard/](http://127.0.0.1:8000/dashboard/). The dashboard page does not need `.env`, data.gov.in, GitHub tokens, or Redis.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/), [http://127.0.0.1:8000/dashboard](http://127.0.0.1:8000/dashboard), or [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Those pages do not need `.env`, data.gov.in, GitHub tokens, or Redis.
 
 Docker, if you prefer it:
 

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 280" width="920" height="280" role="img" aria-labelledby="archTitle archDesc">
+  <title id="archTitle">Civicflow data flow</title>
+  <desc id="archDesc">Public data.gov.in extracts are downloaded and cleaned on GitHub Actions, stored as private GitHub release assets, then served by a slim FastAPI process and a Power BI report.</desc>
+  <rect width="920" height="280" fill="#f7f4ee"/>
+  <g font-family="Segoe UI, system-ui, sans-serif" fill="#1c1917">
+    <rect x="24" y="96" width="150" height="72" rx="10" fill="#fff" stroke="#d7d0c4"/>
+    <text x="99" y="128" text-anchor="middle" font-size="13" font-weight="600">data.gov.in</text>
+    <text x="99" y="148" text-anchor="middle" font-size="11" fill="#5c564e">public monthly extracts</text>
+
+    <rect x="214" y="96" width="170" height="72" rx="10" fill="#fff" stroke="#d7d0c4"/>
+    <text x="299" y="128" text-anchor="middle" font-size="13" font-weight="600">GitHub Actions</text>
+    <text x="299" y="148" text-anchor="middle" font-size="11" fill="#5c564e">download and clean</text>
+
+    <rect x="424" y="96" width="180" height="72" rx="10" fill="#fff" stroke="#d7d0c4"/>
+    <text x="514" y="128" text-anchor="middle" font-size="13" font-weight="600">Private releases</text>
+    <text x="514" y="148" text-anchor="middle" font-size="11" fill="#5c564e">dataset-raw / dataset-latest</text>
+
+    <rect x="644" y="36" width="250" height="72" rx="10" fill="#fff" stroke="#d7d0c4"/>
+    <text x="769" y="68" text-anchor="middle" font-size="13" font-weight="600">Power BI report</text>
+    <text x="769" y="88" text-anchor="middle" font-size="11" fill="#5c564e">public dashboard embed</text>
+
+    <rect x="644" y="156" width="250" height="72" rx="10" fill="#fff" stroke="#d7d0c4"/>
+    <text x="769" y="188" text-anchor="middle" font-size="13" font-weight="600">FastAPI on Vercel</text>
+    <text x="769" y="208" text-anchor="middle" font-size="11" fill="#5c564e">authenticated CSV streaming</text>
+
+    <path d="M174 132h40" stroke="#1b3a32" stroke-width="1.6" marker-end="url(#arrow)"/>
+    <path d="M384 132h40" stroke="#1b3a32" stroke-width="1.6"/>
+    <path d="M604 132h24c12 0 16-8 16-20v-20" fill="none" stroke="#1b3a32" stroke-width="1.6"/>
+    <path d="M604 132h24c12 0 16 8 16 20v20" fill="none" stroke="#1b3a32" stroke-width="1.6"/>
+  </g>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0 0l8 4-8 4z" fill="#1b3a32"/>
+    </marker>
+  </defs>
+</svg>

@@ -7,7 +7,13 @@ This repository does not publish version tags yet; unreleased notes collect chan
 ## [Unreleased]
 
 ### Fixed
+- The live homepage no longer depends on a Vercel function rewrite. Public pages are static files, and the FastAPI process starts without production secrets.
+- README clone instructions now point at `hack.civicflow`.
 - `/dashboard/` now serves the same dashboard page as `/dashboard`.
+
+### Added
+- Deploy notes, a slim runtime requirement set, `/api/health`, and a demo mode for missing storage or client credentials.
+- Homepage, notes page, and empty, loading, and error states for the Power BI report.
 - CORS no longer allows every origin. Browser reads are limited to `http://localhost:8000`, `http://127.0.0.1:8000`, and `https://uidai.sreecharandesu.in`. Credentialed wildcard CORS stays off.
 
 ### Added

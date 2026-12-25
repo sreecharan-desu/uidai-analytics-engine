@@ -1,3 +1,19 @@
+[project]
+name = "civicflow"
+version = "0.1.0"
+description = "Cleaned public Aadhaar enrolment and update statistics, with a slim API and dashboard."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.109.0",
+    "uvicorn>=0.27.0",
+    "pydantic>=2.6.0",
+    "httpx>=0.26.0",
+    "python-dotenv>=1.0.1",
+]
+
+[tool.vercel]
+entrypoint = "app.main:app"
+
 [tool.ruff]
 line-length = 120
 extend-exclude = ["public"]

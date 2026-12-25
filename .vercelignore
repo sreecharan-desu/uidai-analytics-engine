@@ -1,7 +1,13 @@
-public/datasets/**/*.csv
-public/datasets/**/*.zip
 .git
+.github
 .DS_Store
 notebooks
 scripts
 src
+tests
+venv
+.venv
+__pycache__
+*.pyc
+public/datasets/**/*.csv
+public/datasets/**/*.zip

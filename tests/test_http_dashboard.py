@@ -1,36 +1,67 @@
-"""Dashboard routing and CORS policy. No network, no credentials, no release writes."""
+"""Public pages, CORS policy, and demo-mode boot. No network, no credentials."""
 
 from fastapi.testclient import TestClient
 
 from app.core.config import DEFAULT_CORS_ORIGINS, get_cors_origins
 from app.main import app
 
-DASHBOARD_MARKERS = (b"UIDAI Ecosystem", b"Live Intelligence Report")
+HOME_MARKERS = (b"Civicflow", b"District-level Aadhaar figures")
+DASHBOARD_MARKERS = (b"Enrolment and update report", b"Civicflow Power BI report")
+DOCS_MARKERS = (b"How the monthly tables are made", b"does not run on Vercel")
 
 
 def _client() -> TestClient:
     return TestClient(app)
 
 
-def test_dashboard_and_trailing_slash_serve_the_same_page():
+def test_homepage_dashboard_and_docs_are_public():
     client = _client()
-    plain = client.get("/dashboard")
+    home = client.get("/")
+    dashboard = client.get("/dashboard")
     slash = client.get("/dashboard/")
+    docs = client.get("/docs")
 
-    assert plain.status_code == 200
+    assert home.status_code == 200
+    assert dashboard.status_code == 200
     assert slash.status_code == 200
-    assert plain.content == slash.content
+    assert docs.status_code == 200
+    assert dashboard.content == slash.content
+    for marker in HOME_MARKERS:
+        assert marker in home.content
     for marker in DASHBOARD_MARKERS:
-        assert marker in slash.content
+        assert marker in dashboard.content
+    for marker in DOCS_MARKERS:
+        assert marker in docs.content
 
 
-def test_local_dashboard_does_not_need_api_keys(monkeypatch):
+def test_public_pages_do_not_need_api_keys(monkeypatch):
     monkeypatch.delenv("DATA_GOV_API_KEY", raising=False)
     monkeypatch.delenv("GH_PAT", raising=False)
     monkeypatch.delenv("CLIENT_API_KEY", raising=False)
-    response = _client().get("/dashboard")
-    assert response.status_code == 200
-    assert b"Live Intelligence Report" in response.content
+    client = _client()
+    assert client.get("/").status_code == 200
+    assert client.get("/dashboard").status_code == 200
+    health = client.get("/api/health")
+    head = client.head("/api/health")
+    assert health.status_code == 200
+    assert head.status_code == 200
+    assert client.head("/dashboard").status_code == 200
+    assert health.json()["status"] == "ok"
+    assert health.json()["mode"] == "demo"
+
+
+def test_dataset_route_without_storage_token_is_closed_not_crashed(monkeypatch):
+    from app.core import config
+    from app.api.v1.endpoints import datasets
+
+    monkeypatch.setattr(config.settings, "CLIENT_API_KEY", "expected-value")
+    monkeypatch.setattr(datasets, "GH_PAT", None)
+    monkeypatch.delenv("GH_PAT", raising=False)
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+
+    response = _client().get("/api/datasets/master", headers={"x-api-key": "expected-value"})
+    assert response.status_code == 503
+    assert b"dashboard remains available" in response.content
 
 
 def test_cors_allows_documented_local_and_deployed_origins():
@@ -73,7 +104,20 @@ def test_cors_rejects_unknown_origin_and_never_uses_wildcard():
 
 def test_cors_origins_env_drops_wildcard(monkeypatch):
     monkeypatch.setenv("CORS_ORIGINS", "*, https://preview.example, *")
+    monkeypatch.delenv("VERCEL_URL", raising=False)
     assert get_cors_origins() == ["https://preview.example"]
 
     monkeypatch.setenv("CORS_ORIGINS", "*")
+    monkeypatch.delenv("VERCEL_URL", raising=False)
     assert get_cors_origins() == list(DEFAULT_CORS_ORIGINS)
+
+
+def test_runtime_requirements_exclude_the_etl_stack():
+    packages = []
+    for line in open("requirements.txt", encoding="utf-8"):
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            packages.append(stripped.split(">", 1)[0].split("=", 1)[0].split("[", 1)[0])
+    assert "pandas" not in packages
+    assert "numpy" not in packages
+    assert "fastapi" in packages

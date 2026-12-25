@@ -1,40 +1,37 @@
 {
-  "version": 2,
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/dashboard/", "destination": "/dashboard.html" },
+    { "source": "/docs", "destination": "/docs.html" },
+    { "source": "/docs/", "destination": "/docs.html" }
+  ],
+  "headers": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/index.py"
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
     },
     {
-      "source": "/dashboard",
-      "destination": "/api/index.py"
-    },
-    {
-      "source": "/dashboard/",
-      "destination": "/api/index.py"
-    },
-    {
-      "source": "/docs",
-      "destination": "/api/index.py"
-    },
-    {
-      "source": "/openapi.json",
-      "destination": "/api/index.py"
-    },
-    {
-      "source": "/",
-      "destination": "/api/index.py"
+      "source": "/(.*).html",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
     }
   ],
   "functions": {
-    "api/index.py": {
-      "maxDuration": 300
+    "app/main.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{tests,scripts,notebooks}/**"
     }
   },
   "crons": [
     {
-      "path": "/api/cron/prewarm",
-      "schedule": "0 0 * * *"
+      "path": "/api/health",
+      "schedule": "0 6 * * *"
     }
   ]
 }
