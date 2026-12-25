@@ -14,11 +14,12 @@ handler = logging.StreamHandler(sys.stdout)
 handler.setLevel(log_level)
 
 # Formatter
-formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 handler.setFormatter(formatter)
 
 if not logger.handlers:
     logger.addHandler(handler)
+
 
 def get_logger():
     return logger

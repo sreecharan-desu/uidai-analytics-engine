@@ -10,11 +10,7 @@ from app.api.v1.api import api_router
 
 logger = get_logger()
 
-app = FastAPI(
-    title="UIDAI Insights API",
-    docs_url=None, 
-    redoc_url=None
-)
+app = FastAPI(title="UIDAI Insights API", docs_url=None, redoc_url=None)
 
 # The dashboard HTML is same-origin and does not call the API from the browser.
 # Cross-origin reads are limited to the documented local and deployed hosts.
@@ -27,6 +23,7 @@ app.add_middleware(
     allow_headers=["Accept", "Content-Type", "x-api-key"],
 )
 
+
 @app.middleware("http")
 async def kill_switch_middleware(request: Request, call_next):
     # Check if Kill Switch is active via Env Var
@@ -35,10 +32,11 @@ async def kill_switch_middleware(request: Request, call_next):
             status_code=503,
             content={
                 "error": "Service Temporarily Suspended",
-                "message": "The project has been paused to prevent excessive usage. Please contact the administrator."
-            }
+                "message": "The project has been paused to prevent excessive usage. Please contact the administrator.",
+            },
         )
     return await call_next(request)
+
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
@@ -46,18 +44,20 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     # response.headers["X-Frame-Options"] = "SAMEORIGIN" # Relaxed for better social preview compatibility
     response.headers["Content-Security-Policy"] = (
-         "default-src 'self'; "
-         "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
-         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
-         "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
-         "img-src 'self' data: https:; "
-         "connect-src 'self' https://*.vercel-analytics.com;"
-         "frame-src 'self' https://app.powerbi.com;"
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
+        "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
+        "img-src 'self' data: https:; "
+        "connect-src 'self' https://*.vercel-analytics.com;"
+        "frame-src 'self' https://app.powerbi.com;"
     )
     return response
 
+
 # Routes
 app.include_router(api_router, prefix="/api")
+
 
 @app.get("/", response_class=HTMLResponse)
 def read_root():
@@ -92,8 +92,10 @@ def read_root():
     </html>
     """
 
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
+
 
 def _dashboard_file():
     # On Vercel, static files in 'public' are often not available to the function
@@ -115,14 +117,16 @@ def _dashboard_file():
 def dashboard():
     return _dashboard_file()
 
+
 @app.get("/docs")
 def custom_docs():
     path = os.path.join(PUBLIC_DIR, "docs.html")
     if not os.path.exists(path):
-         path = os.path.join("public", "docs.html")
+        path = os.path.join("public", "docs.html")
     if os.path.exists(path):
         return FileResponse(path)
     return RedirectResponse(url="/docs.html")
+
 
 # Mount Public folder for /datasets/ downloads or other assets
 if os.path.isdir(PUBLIC_DIR):

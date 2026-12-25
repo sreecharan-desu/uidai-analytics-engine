@@ -5,6 +5,7 @@ import os
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from github_utils import download_from_release
 
+
 def download_raw_data():
     # Enrollment is published as enrollment.csv; enrolment.csv is a legacy spelling
     required = ["biometric.csv", "demographic.csv"]
