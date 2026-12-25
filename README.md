@@ -6,9 +6,13 @@ This is an independent college project. It is not an official UIDAI service, and
 
 Live site: [https://uidai.sreecharandesu.in](https://uidai.sreecharandesu.in)
 
-That custom domain is the public host for this app. It currently returns HTTP 500 (`FUNCTION_INVOCATION_FAILED`) because the production Python function cannot import FastAPI.
+That custom domain is the public host for this app. It currently returns HTTP 500 (`FUNCTION_INVOCATION_FAILED`) and will keep doing so until this change is merged and Vercel redeploys production.
 
-The Vercel project alias attached to that production deployment is [https://uidai-daily-data-sync-sreecharan-desus-projects.vercel.app](https://uidai-daily-data-sync-sreecharan-desus-projects.vercel.app). Unauthenticated requests to the alias are redirected to Vercel sign-in. [https://uidai-daily-data-sync.vercel.app](https://uidai-daily-data-sync.vercel.app) is not attached to this project and returns 404 (`DEPLOYMENT_NOT_FOUND`).
+Project alias: [https://uidai-daily-data-sync-sreecharan-desus-projects.vercel.app](https://uidai-daily-data-sync-sreecharan-desus-projects.vercel.app)
+
+Preview alias for this pull request: [https://uidai-daily-data-sync-git-curs-17b3a5-sreecharan-desus-projects.vercel.app](https://uidai-daily-data-sync-git-curs-17b3a5-sreecharan-desus-projects.vercel.app)
+
+Unauthenticated requests to those Vercel aliases redirect to Vercel sign-in.
 
 This public site does not use a database.
 
