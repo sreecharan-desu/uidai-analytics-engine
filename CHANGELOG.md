@@ -8,6 +8,8 @@ This repository does not publish version tags yet; unreleased notes collect chan
 
 ### Fixed
 - The live homepage no longer depends on a Vercel function rewrite. Public pages are static files, and the FastAPI process starts without production secrets.
+- The Vercel function config stays on `api/index.py`, which is the entry this project already builds.
+- Runtime dependencies are declared in `pyproject.toml`, which is the file this Vercel project installs from.
 - README clone instructions now point at `hack.civicflow`.
 - `/dashboard/` now serves the same dashboard page as `/dashboard`.
 

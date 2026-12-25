@@ -4,7 +4,13 @@ Civicflow prepares public monthly Aadhaar enrolment and update extracts for dist
 
 This is an independent college project. It is not an official UIDAI service, and it does not handle personal Aadhaar records.
 
-Live site: [uidai.sreecharandesu.in](https://uidai.sreecharandesu.in)
+Live site: [https://uidai.sreecharandesu.in](https://uidai.sreecharandesu.in)
+
+That custom domain is the public host for this app. It currently returns HTTP 500 (`FUNCTION_INVOCATION_FAILED`) because the production Python function cannot import FastAPI.
+
+The Vercel project alias attached to that production deployment is [https://uidai-daily-data-sync-sreecharan-desus-projects.vercel.app](https://uidai-daily-data-sync-sreecharan-desus-projects.vercel.app). Unauthenticated requests to the alias are redirected to Vercel sign-in. [https://uidai-daily-data-sync.vercel.app](https://uidai-daily-data-sync.vercel.app) is not attached to this project and returns 404 (`DEPLOYMENT_NOT_FOUND`).
+
+This public site does not use a database.
 
 ## Run locally
 
@@ -33,14 +39,14 @@ Outputs go under `public/`. Do not use this local path to write the `dataset-raw
 
 ## Deploy
 
-Vercel can host the public site and the slim FastAPI process. Import this repository, leave the framework preset on FastAPI, and deploy from `main`.
+The Vercel project that serves this repository is `uidai-daily-data-sync`. Production is the custom domain above.
 
-The homepage, report, and notes are static files in `public/`. They stay available even when dataset credentials are absent. In that case the API starts in demo mode: `/api/health` returns `mode: demo`, and CSV routes stay closed.
+Vercel hosts the public site and the slim FastAPI process. The homepage, report, and notes are static files in `public/`. They stay available even when dataset credentials are absent. In that case the API starts in demo mode: `/api/health` returns `mode: demo`, and CSV routes stay closed.
 
 ### What deploys on Vercel
 
 - `public/index.html`, `public/dashboard.html`, `public/docs.html`, and the supporting CSS, script, and images
-- FastAPI entry point `app.main:app`
+- Python entry points `api/index.py`, root `main.py`, and `app.main:app`
 - `/api/health` and the authenticated dataset routes
 
 ### What must stay off Vercel
@@ -78,7 +84,8 @@ app/        dashboard routes and slim API
 scripts/    download, clean, and quality checks (off Vercel)
 tests/      fixtures and tests
 public/     homepage, report, notes, and static assets
-api/        compatibility entry point
+api/        Vercel function entry point
+main.py     alternate FastAPI entry point
 ```
 
 ## Test

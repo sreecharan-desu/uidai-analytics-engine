@@ -112,6 +112,23 @@ def test_cors_origins_env_drops_wildcard(monkeypatch):
     assert get_cors_origins() == list(DEFAULT_CORS_ORIGINS)
 
 
+def test_vercel_functions_key_matches_the_api_entrypoint():
+    import json
+
+    config = json.loads(open("vercel.json", encoding="utf-8").read())
+    assert "api/index.py" in config["functions"]
+    sources = {item["source"] for item in config["rewrites"]}
+    assert "/" not in sources
+    assert "/dashboard" in sources
+
+
+def test_pyproject_declares_the_fastapi_runtime():
+    text = open("pyproject.toml", encoding="utf-8").read()
+    assert "fastapi" in text
+    assert "pandas" not in text
+    assert "numpy" not in text
+
+
 def test_runtime_requirements_exclude_the_etl_stack():
     packages = []
     for line in open("requirements.txt", encoding="utf-8"):

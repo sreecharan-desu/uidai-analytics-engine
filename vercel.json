@@ -4,28 +4,21 @@
     { "source": "/dashboard", "destination": "/dashboard.html" },
     { "source": "/dashboard/", "destination": "/dashboard.html" },
     { "source": "/docs", "destination": "/docs.html" },
-    { "source": "/docs/", "destination": "/docs.html" }
+    { "source": "/docs/", "destination": "/docs.html" },
+    { "source": "/api/(.*)", "destination": "/api/index.py" }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
-      ]
-    },
-    {
-      "source": "/(.*).html",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
       ]
     }
   ],
   "functions": {
-    "app/main.py": {
-      "maxDuration": 60,
-      "excludeFiles": "{tests,scripts,notebooks}/**"
+    "api/index.py": {
+      "maxDuration": 60
     }
   },
   "crons": [

@@ -1,12 +1,14 @@
-"""Legacy Vercel entry point.
+"""Vercel Python function entry point for the existing project runtime.
 
-The FastAPI preset loads ``app.main:app``. This module remains so older
-file-based ``/api`` routing can still import the same application.
+This deployment currently builds `api/index.py`. Keep this file even when the
+FastAPI preset can also load `app.main:app` or the root `main.py`.
 """
 
-import os
 import sys
+from pathlib import Path
 
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from app.main import app  # noqa: E402, F401
