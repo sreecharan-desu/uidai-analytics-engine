@@ -1,8 +1,14 @@
+"""Vercel Python function entry point for the existing project runtime.
+
+This deployment currently builds `api/index.py`. Keep this file even when the
+FastAPI preset can also load `app.main:app` or the root `main.py`.
+"""
+
 import sys
-import os
+from pathlib import Path
 
-# Ensure the root directory is in the python path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-from app.main import app  # noqa: F401
-# handler = app
+from app.main import app  # noqa: E402, F401

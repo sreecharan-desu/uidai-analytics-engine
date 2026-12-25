@@ -1,9 +1,9 @@
+# Runtime dependencies for the Vercel / local FastAPI process.
+# pandas and numpy belong in requirements-etl.txt. They are not needed to
+# serve the public site or the slim dataset API, and they inflate the
+# serverless bundle.
 fastapi>=0.109.0
 uvicorn>=0.27.0
 pydantic>=2.6.0
 httpx>=0.26.0
 python-dotenv>=1.0.1
-aiofiles>=23.2.1
-requests>=2.31.0
-pandas>=2.0.0
-numpy>=1.24.0

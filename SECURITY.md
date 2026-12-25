@@ -11,7 +11,7 @@ This repository has no tagged release line yet. Security fixes land on `main`.
 ## Reporting a vulnerability
 
 Please don't open a public issue for security problems. Report them privately with
-[GitHub's private vulnerability reporting](https://github.com/sreecharan-desu/civicflow/security/advisories/new).
+[GitHub's private vulnerability reporting](https://github.com/sreecharan-desu/hack.civicflow/security/advisories/new).
 
 Include the affected route or script, steps to reproduce, and the impact you see. You should get a reply within a week, and we'll keep you posted while a fix is prepared.
 
@@ -24,4 +24,4 @@ Of particular interest:
 - Accidental exposure of `GH_PAT`, `CLIENT_API_KEY`, `DATA_GOV_API_KEY`, or Redis tokens
 - CORS or browser access that would let an untrusted origin read authenticated responses
 
-The public dashboard page is a static HTML view with a Power BI embed. Local clones and CI must not need production credentials. Do not include live keys in reports.
+The public homepage, report, and notes are static HTML. The report embeds Power BI. Local clones and CI must not need production credentials. Do not include live keys in reports.

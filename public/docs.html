@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notes — Civicflow</title>
+  <meta name="description" content="How Civicflow downloads, cleans, stores, and serves public Aadhaar enrolment and update statistics.">
+  <meta name="theme-color" content="#f4f0e8">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://uidai.sreecharandesu.in/docs">
+  <meta property="og:title" content="Notes — Civicflow">
+  <meta property="og:description" content="How Civicflow downloads, cleans, stores, and serves public Aadhaar enrolment and update statistics.">
+  <meta property="og:image" content="https://uidai.sreecharandesu.in/og-image.png">
+  <link rel="stylesheet" href="/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="">
+        Civicflow
+      </a>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="nav" id="site-nav" data-nav>
+        <a href="/">Home</a>
+        <a href="/dashboard">Report</a>
+        <a href="/docs" aria-current="page">Notes</a>
+        <a href="https://github.com/sreecharan-desu/hack.civicflow" rel="noopener noreferrer" target="_blank">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap prose">
+    <div class="page-head">
+      <p class="kicker">Preparation notes</p>
+      <h1>How the monthly tables are made</h1>
+      <p class="lead">These notes describe the system that is in this repository. They replace earlier copy that described predictive models, signed R2 URLs, or a live intelligence feed.</p>
+    </div>
+
+    <h2>Purpose</h2>
+    <p>The public extracts are usable only after place names, dates, and district identities are made consistent. Civicflow’s job is that preparation, plus a public report and a small authenticated API for the cleaned files.</p>
+
+    <h2>Data flow</h2>
+    <figure class="figure">
+      <img src="/architecture.svg" alt="Diagram: data.gov.in extracts move through GitHub Actions into private release assets, then to the Power BI report and the FastAPI CSV routes.">
+    </figure>
+    <ol>
+      <li>GitHub Actions downloads enrolment, demographic, and biometric extracts from data.gov.in.</li>
+      <li>A second Actions job cleans the files, checks row counts, and publishes the results.</li>
+      <li>Raw and cleaned CSVs are stored as assets on private GitHub releases named <code>dataset-raw</code> and <code>dataset-latest</code>.</li>
+      <li>The public site serves the report and these notes. The API streams a CSV only after a valid <code>x-api-key</code> header.</li>
+    </ol>
+    <p>The architecture image that shipped with earlier versions of this project showed a Cloudflare R2 bucket and signed URLs. That storage path is not implemented in this repository. Streaming currently uses private GitHub release assets.</p>
+
+    <h2>What Vercel runs</h2>
+    <p>Vercel hosts the public pages and the FastAPI process. The function starts without production secrets. In that demo mode, <code>/api/health</code> reports <code>mode: demo</code> and dataset routes return HTTP 503 or 401 instead of crashing the site.</p>
+    <p>The monthly ETL does not run on Vercel. pandas, the download scripts, and the multi-hundred-megabyte CSVs stay on GitHub Actions or a long-lived worker.</p>
+
+    <h2>Authenticated routes</h2>
+    <p>Send the client key in the <code>x-api-key</code> header. Query-string keys are rejected.</p>
+    <pre class="code">GET /api/health
+GET /api/datasets/master
+GET /api/datasets/biometric
+GET /api/datasets/enrollment
+GET /api/datasets/demographic
+GET /api/datasets/raw/biometric
+GET /api/datasets/raw/enrollment
+GET /api/datasets/raw/demographic
+GET /api/integration/powerbi</pre>
+    <p><code>/api/health</code> is public. Every dataset route requires the header.</p>
+
+    <h2>Coverage</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Extract</th><th>What it records</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Enrolment</td><td>New Aadhaar generation counts by age group, place, and month.</td></tr>
+          <tr><td>Demographic updates</td><td>Updates to name, address, gender, mobile, and related fields.</td></tr>
+          <tr><td>Biometric updates</td><td>Fingerprint and iris update transactions, including child updates.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Cleaning rules that matter</h2>
+    <ul>
+      <li>Shared district names keep a valid original state. The pipeline does not reassign those rows by majority vote.</li>
+      <li>Incomplete downloads fail closed. A short file is not published as if it were complete.</li>
+      <li>Quality checks compare row counts before a cleaned release is treated as usable.</li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Source: <a href="https://github.com/sreecharan-desu/hack.civicflow">github.com/sreecharan-desu/hack.civicflow</a></p>
+    </div>
+  </footer>
+  <script src="/site.js"></script>
+</body>
+</html>
