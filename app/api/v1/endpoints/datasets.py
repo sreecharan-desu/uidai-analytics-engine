@@ -17,14 +17,14 @@ PROCESSED_DATASET_MAP = {
     "enrollment": "enrollment_full.csv",
     "enrolment": "enrollment_full.csv",
     "demographic": "demographic_full.csv",
-    "master": "master_dataset_final.csv"
+    "master": "master_dataset_final.csv",
 }
 
 RAW_DATASET_MAP = {
     "biometric": "biometric.csv",
     "enrollment": "enrollment.csv",
     "enrolment": "enrollment.csv",
-    "demographic": "demographic.csv"
+    "demographic": "demographic.csv",
 }
 
 ASSET_PAGE_SIZE = 100
@@ -40,7 +40,7 @@ def _next_link(link_header: str | None) -> str | None:
         start = section.find("<")
         end = section.find(">")
         if start != -1 and end != -1 and end > start:
-            return section[start + 1:end]
+            return section[start + 1 : end]
     return None
 
 
@@ -87,10 +87,7 @@ async def stream_from_github(filename: str, tag: str):
     if not GH_PAT:
         raise HTTPException(status_code=500, detail="Server configuration error: Missing GitHub Token.")
 
-    headers = {
-        "Authorization": f"token {GH_PAT}",
-        "Accept": "application/vnd.github.v3+json"
-    }
+    headers = {"Authorization": f"token {GH_PAT}", "Accept": "application/vnd.github.v3+json"}
 
     async with httpx.AsyncClient() as client:
         api_url = f"https://api.github.com/repos/{STORAGE_REPO}/releases/tags/{tag}"
@@ -129,7 +126,10 @@ async def stream_from_github(filename: str, tag: str):
             await upstream.aclose()
             await stream_client.aclose()
 
-    return StreamingResponse(iterfile(), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+    return StreamingResponse(
+        iterfile(), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
 
 @router.get("/raw/{dataset_name}", dependencies=[Depends(validate_api_key)])
 async def get_raw_dataset(dataset_name: str):
@@ -142,6 +142,7 @@ async def get_raw_dataset(dataset_name: str):
         raise HTTPException(status_code=404, detail=f"Raw dataset '{dataset_name}' not found.")
 
     return await stream_from_github(RAW_DATASET_MAP[clean_name], tag="dataset-raw")
+
 
 @router.get("/{dataset_name}", dependencies=[Depends(validate_api_key)])
 async def get_processed_dataset(dataset_name: str):

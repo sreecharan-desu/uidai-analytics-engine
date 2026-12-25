@@ -127,9 +127,7 @@ def main() -> None:
         _fail("all outputs empty")
 
     if master_rows != source_rows:
-        _fail(
-            f"row-count loss: master has {master_rows} rows but source outputs sum to {source_rows}"
-        )
+        _fail(f"row-count loss: master has {master_rows} rows but source outputs sum to {source_rows}")
 
     counts = _load_counts(datasets_dir)
     if counts is not None:
@@ -138,14 +136,9 @@ def main() -> None:
         quarantined_rows = int(counts.get("quarantined_rows", -1))
         recorded_master = int(counts.get("master_rows", kept_rows))
         if kept_rows + quarantined_rows != input_rows:
-            _fail(
-                "row-count loss: kept "
-                f"{kept_rows} + quarantined {quarantined_rows} != input {input_rows}"
-            )
+            _fail(f"row-count loss: kept {kept_rows} + quarantined {quarantined_rows} != input {input_rows}")
         if recorded_master != master_rows or kept_rows != master_rows:
-            _fail(
-                f"row-count loss: master has {master_rows} rows but processing kept {kept_rows}"
-            )
+            _fail(f"row-count loss: master has {master_rows} rows but processing kept {kept_rows}")
         quarantine_path = os.path.join(datasets_dir, "quarantine_invalid_states.csv")
         if quarantined_rows > 0:
             if not os.path.exists(quarantine_path):
@@ -157,9 +150,7 @@ def main() -> None:
                     f"{len(quarantine_df)} rows but processing recorded {quarantined_rows}"
                 )
 
-    print(
-        f"Data quality checks passed ({master_rows} master rows, {source_rows} source rows)."
-    )
+    print(f"Data quality checks passed ({master_rows} master rows, {source_rows} source rows).")
 
 
 if __name__ == "__main__":

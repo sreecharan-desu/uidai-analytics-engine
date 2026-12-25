@@ -59,9 +59,7 @@ def test_integrate_datasets_builds_master(tmp_path, monkeypatch):
     master = integrate_datasets()
 
     assert set(master["source_dataset"]) == {"Biometric", "Enrollment", "Demographic"}
-    expected = (
-        master["total_biometric_updates"] + master["total_enrolment"] + master["total_demographic_updates"]
-    )
+    expected = master["total_biometric_updates"] + master["total_enrolment"] + master["total_demographic_updates"]
     assert (master["total_activity"] == expected).all()
     assert not master[["total_activity"]].isna().any().any()
 
