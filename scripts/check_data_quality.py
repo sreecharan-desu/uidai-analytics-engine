@@ -113,8 +113,8 @@ def _load_counts(datasets_dir: str) -> dict | None:
 
 
 def main() -> None:
-    datasets_dir = os.environ.get("CLEAN_DATASETS_DIR", "public/datasets")
-    master_path = os.environ.get("MASTER_DATASET_PATH", "public/master_dataset_final.csv")
+    datasets_dir = os.environ.get("CLEAN_DATASETS_DIR", "data/datasets")
+    master_path = os.environ.get("MASTER_DATASET_PATH", "data/master_dataset_final.csv")
 
     source_rows = 0
     for filename, required in REQUIRED_COLUMNS.items():

@@ -6,6 +6,10 @@ This repository does not publish version tags yet; unreleased notes collect chan
 
 ## [Unreleased]
 
+### Security
+- Fixed an unauthenticated file read: a path such as `//etc/passwd` returned files from outside `public/`. The route now serves page assets inside `public/` only.
+- Pipeline inputs and outputs moved from `public/` to `data/`, so local and container runs no longer publish them.
+
 ### Fixed
 - The live homepage no longer depends on a Vercel function rewrite. Public pages are static files, and the FastAPI process starts without production secrets.
 - The Vercel function config stays on `api/index.py`, which is the entry this project already builds.

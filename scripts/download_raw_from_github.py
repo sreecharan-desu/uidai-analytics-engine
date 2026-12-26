@@ -10,7 +10,7 @@ def download_raw_data():
     # Enrollment is published as enrollment.csv; enrolment.csv is a legacy spelling
     required = ["biometric.csv", "demographic.csv"]
     enrollment_names = ["enrollment.csv", "enrolment.csv"]
-    output_dir = "public/datasets"
+    output_dir = "data/datasets"
 
     print("Starting download of raw datasets from GitHub...")
     ok = {f: download_from_release(f, output_dir, tag_name="dataset-raw") for f in required}

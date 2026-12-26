@@ -50,7 +50,7 @@ def test_unmapped_state_keeps_title_cased_value_and_is_then_dropped():
 
 
 def test_integrate_datasets_builds_master(tmp_path, monkeypatch):
-    data_dir = tmp_path / "public" / "datasets"
+    data_dir = tmp_path / "data" / "datasets"
     data_dir.mkdir(parents=True)
     for name in ("biometric.csv", "enrollment.csv", "demographic.csv"):
         (data_dir / name).write_text((FIXTURES / name).read_text())

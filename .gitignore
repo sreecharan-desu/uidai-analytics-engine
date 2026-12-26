@@ -35,3 +35,6 @@ __pycache__/
 .idea/
 .cursor/
 .claude/
+
+# Pipeline inputs and outputs (private)
+data/
