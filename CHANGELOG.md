@@ -17,8 +17,6 @@ This repository does not publish version tags yet; unreleased notes collect chan
 - Deploy notes, a slim runtime requirement set, `/api/health`, and a demo mode for missing storage or client credentials.
 - Homepage, notes page, and empty, loading, and error states for the Power BI report.
 - CORS no longer allows every origin. Browser reads are limited to `http://localhost:8000`, `http://127.0.0.1:8000`, and `https://uidai.sreecharandesu.in`. Credentialed wildcard CORS stays off.
-
-### Added
 - `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and this changelog.
 - README instructions for a local dashboard and fixture-based pipeline run that need no production secrets and do not write GitHub release assets.
 
