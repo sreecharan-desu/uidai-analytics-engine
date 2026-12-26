@@ -11,3 +11,5 @@ __pycache__
 *.pyc
 public/datasets/**/*.csv
 public/datasets/**/*.zip
+data/
+public/datasets/

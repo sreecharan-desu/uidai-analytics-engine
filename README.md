@@ -25,13 +25,13 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/), [http://127.0.0.1:8000/da
 To clean the synthetic fixtures:
 
 ```bash
-mkdir -p public/datasets
-cp tests/fixtures/biometric.csv tests/fixtures/enrollment.csv tests/fixtures/demographic.csv public/datasets/
+mkdir -p data/datasets
+cp tests/fixtures/biometric.csv tests/fixtures/enrollment.csv tests/fixtures/demographic.csv data/datasets/
 python scripts/process_data.py
 python scripts/check_data_quality.py
 ```
 
-Outputs go under `public/`. Do not use this local path to write the `dataset-raw` or `dataset-latest` releases.
+Outputs go under `data/`, which is never served, committed or deployed. Do not use this local path to write the `dataset-raw` or `dataset-latest` releases.
 
 ## Deploy
 

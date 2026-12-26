@@ -41,13 +41,13 @@ Tests use the tiny synthetic CSVs in `tests/fixtures/` or files they write in a 
 To run the cleaning pipeline on those same fixtures without downloading or publishing anything:
 
 ```sh
-mkdir -p public/datasets
-cp tests/fixtures/biometric.csv tests/fixtures/enrollment.csv tests/fixtures/demographic.csv public/datasets/
+mkdir -p data/datasets
+cp tests/fixtures/biometric.csv tests/fixtures/enrollment.csv tests/fixtures/demographic.csv data/datasets/
 python scripts/process_data.py
 python scripts/check_data_quality.py
 ```
 
-That writes git-ignored CSVs under `public/`. Do not run `scripts/download_full_data.py`, `scripts/download_raw_from_github.py`, or `scripts/upload_to_github.py` unless you are a maintainer with the matching secrets.
+That writes git-ignored files under `data/`. Never write data under `public/`; everything there is served without authentication. Do not run `scripts/download_full_data.py`, `scripts/download_raw_from_github.py`, or `scripts/upload_to_github.py` unless you are a maintainer with the matching secrets.
 
 ## Pull requests
 

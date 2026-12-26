@@ -64,12 +64,19 @@ app.include_router(api_router, prefix="/api")
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
 
+# Only page assets are served. Data files such as CSV or JSON never are.
+PUBLIC_EXTENSIONS = {".html", ".css", ".js", ".svg", ".png", ".ico", ".txt", ".xml", ".webmanifest"}
+
 
 def _existing_public_path(name: str) -> str | None:
-    for root in (PUBLIC_DIR, "public"):
-        path = os.path.join(root, name)
-        if os.path.isfile(path):
-            return path
+    """Resolve a file inside public/, or None. Rejects anything that lands outside it."""
+    if os.path.splitext(name)[1].lower() not in PUBLIC_EXTENSIONS or "\x00" in name:
+        return None
+    root = os.path.realpath(PUBLIC_DIR)
+    # realpath collapses "..", follows links, and an absolute name replaces root entirely.
+    path = os.path.realpath(os.path.join(root, name))
+    if path.startswith(root + os.sep) and os.path.isfile(path):
+        return path
     return None
 
 
@@ -105,7 +112,7 @@ def favicon():
 @app.api_route("/{file_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 def public_asset(file_path: str):
     """Serve public files locally. On Vercel the CDN already publishes public/."""
-    if file_path.startswith("api/") or ".." in file_path.split("/"):
+    if file_path.startswith("api/"):
         raise HTTPException(status_code=404, detail="Not Found")
     path = _existing_public_path(file_path)
     if path:

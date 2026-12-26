@@ -25,7 +25,7 @@ RESOURCES = {
     "biometric": "65454dab-1517-40a3-ac1d-47d4dfe6891c",
 }
 
-OUTPUT_DIR = "public/datasets"
+OUTPUT_DIR = "data/datasets"
 if not os.path.exists(OUTPUT_DIR):
     os.makedirs(OUTPUT_DIR)
 

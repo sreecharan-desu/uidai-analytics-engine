@@ -1271,7 +1271,7 @@ def process_demographic(file_path):
 def integrate_datasets():
     # Define file paths
     # Define file paths
-    base_dir = "public/datasets"
+    base_dir = "data/datasets"
     bio_path = os.path.join(base_dir, "biometric.csv")
     enroll_path = os.path.join(base_dir, "enrollment.csv")
     if not os.path.exists(enroll_path):
@@ -1434,13 +1434,14 @@ if __name__ == "__main__":
     # Final cleanup of columns if needed
 
     # Save Master Dataset
-    output_path = "public/master_dataset_final.csv"
+    output_path = "data/master_dataset_final.csv"
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
     print(f"Saving Master Dataset to {output_path}...")
     master_df.to_csv(output_path, index=False)
 
     quarantine_df = LAST_NORMALIZATION_RESULT.get("quarantine")
-    os.makedirs("public/datasets", exist_ok=True)
-    quarantine_path = "public/datasets/quarantine_invalid_states.csv"
+    os.makedirs("data/datasets", exist_ok=True)
+    quarantine_path = "data/datasets/quarantine_invalid_states.csv"
     if quarantine_df is None:
         quarantine_df = master_df.iloc[0:0].copy()
     print(f"Saving quarantined rows to {quarantine_path} ({len(quarantine_df)} rows)...")
@@ -1452,7 +1453,7 @@ if __name__ == "__main__":
         "quarantined_rows": LAST_NORMALIZATION_RESULT["quarantined_rows"],
         "master_rows": len(master_df),
     }
-    counts_path = "public/datasets/processing_counts.json"
+    counts_path = "data/datasets/processing_counts.json"
     with open(counts_path, "w", encoding="utf-8") as fh:
         json.dump(counts, fh, indent=2)
         fh.write("\n")
@@ -1467,14 +1468,14 @@ if __name__ == "__main__":
     }
 
     # Ensure output directory exists (it should, but safety first)
-    os.makedirs("public/datasets", exist_ok=True)
+    os.makedirs("data/datasets", exist_ok=True)
 
     for source_name, filename in datasets_map.items():
         # Filter
         subset_df = master_df[master_df["source_dataset"] == source_name].copy()
 
         if not subset_df.empty:
-            file_path = os.path.join("public/datasets", filename)
+            file_path = os.path.join("data/datasets", filename)
             print(f"Saving {source_name} dataset to {file_path} ({len(subset_df)} rows)...")
             subset_df.to_csv(file_path, index=False)
         else:

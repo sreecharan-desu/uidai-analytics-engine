@@ -273,7 +273,7 @@ def test_short_download_page_fails_and_does_not_report_completion(monkeypatch, t
     monkeypatch.setattr(mod, "fetch_chunk", fake_fetch)
     with pytest.raises(Exception, match="Short download page|incomplete"):
         mod.download_resource(None, "enrollment", "rid")
-    output = tmp_path / "public" / "datasets" / "enrollment.csv"
+    output = tmp_path / "data" / "datasets" / "enrollment.csv"
     assert not output.exists()
     assert "Download complete" not in capsys.readouterr().out
 
